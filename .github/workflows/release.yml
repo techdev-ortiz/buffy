@@ -1,0 +1,146 @@
+name: Release
+
+# Publica los tres binarios en una GitHub Release al empujar un tag v*.
+# También se puede lanzar a mano (workflow_dispatch): en ese caso solo genera
+# los artifacts de la ejecución (no crea release).
+#
+# Para publicar una release:
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# Assets resultantes (los usan scripts/install-termux.sh, install-linux.sh e install-relay.sh):
+#   buffy-linux-x86_64
+#   buffy-windows-x86_64.exe
+#   buffy-android-aarch64
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Pruebas
+        run: cargo test
+
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Compilar Linux x86_64
+        run: cargo build --release --bin buffy --target x86_64-unknown-linux-gnu
+
+      - name: Preparar binario
+        run: |
+          mkdir -p dist
+          cp target/x86_64-unknown-linux-gnu/release/buffy dist/buffy-linux-x86_64
+          chmod +x dist/buffy-linux-x86_64
+          file dist/buffy-linux-x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buffy-linux-x86_64
+          path: dist/buffy-linux-x86_64
+          if-no-files-found: error
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Compilar Windows x86_64
+        run: cargo build --release --bin buffy
+
+      - name: Preparar binario
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/buffy.exe dist/buffy-windows-x86_64.exe
+          Compress-Archive -Path dist/buffy-windows-x86_64.exe -DestinationPath dist/buffy-windows-x86_64.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buffy-windows-x86_64
+          path: |
+            dist/buffy-windows-x86_64.exe
+            dist/buffy-windows-x86_64.zip
+          if-no-files-found: error
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Instalar NDK de Android
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27b
+          add-to-path: false
+
+      - name: Instalar cargo-ndk
+        run: cargo install cargo-ndk
+
+      - name: Compilar Android aarch64 (Termux, API 24+)
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: cargo ndk -t arm64-v8a -p 24 build --release --bin buffy
+
+      - name: Preparar binario
+        run: |
+          mkdir -p dist
+          cp target/aarch64-linux-android/release/buffy dist/buffy-android-aarch64
+          chmod +x dist/buffy-android-aarch64
+          file dist/buffy-android-aarch64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buffy-android-aarch64
+          path: dist/buffy-android-aarch64
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Listar assets
+        run: ls -la dist
+
+      - name: Crear GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
