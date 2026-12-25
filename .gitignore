@@ -1,0 +1,15 @@
+/target/
+**/*.rs.bk
+*.pdb
+dist/
+.DS_Store
+# Nunca subir secretos ni claves privadas
+*.pem
+id_ed25519
+id_ed25519.pub
+identity
+relay_host_key
+config.toml
+telegram.toml
+*.session
+.env

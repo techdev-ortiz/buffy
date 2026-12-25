@@ -1,0 +1,65 @@
+[package]
+name = "buffy"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Túnel SSH inverso para que Buffy controle dispositivos de Alejandro (Android/Termux, Windows, Linux)"
+license = "MIT"
+repository = "https://github.com/techdev-ortiz/buffy"
+readme = "README.md"
+
+[lib]
+name = "buffy"
+path = "src/lib.rs"
+
+[[bin]]
+name = "buffy"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+rand = "0.10"
+rmp-serde = "1"
+russh = { version = "0.67.1", default-features = false, features = [
+    "ring",
+    "cipher-aes-gcm",
+    "cipher-aes-ctr",
+    "cipher-aes-cbc",
+    "kex-ecdh",
+    "kex-dh",
+    "hash-sha1",
+] }
+russh-sftp = "2.3.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "io-util",
+    "io-std",
+    "time",
+    "sync",
+    "process",
+    "fs",
+    "signal",
+] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Telegram (MTProto) con la cuenta de usuario de Alejandro.
+grammers-client = { version = "0.12.0", default-features = false, features = ["fs"] }
+grammers-mtsender = "0.12.0"
+grammers-session = { version = "0.12.0", default-features = false, features = ["serde"] }
+mime_guess = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
