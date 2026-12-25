@@ -1,0 +1,32 @@
+# Unidad systemd de referencia. deploy/install-relay.sh escribe esta misma unidad
+# en /etc/systemd/system/buffy-relay.service.
+[Unit]
+Description=Relay SSH de Buffy (tunel inverso para dispositivos)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=buffy-relay
+Group=buffy-relay
+ExecStart=/opt/buffy/buffy relay run --config /etc/buffy/relay.toml
+Restart=always
+RestartSec=3
+Environment=RUST_LOG=info
+
+# Endurecimiento: el relay no necesita nada más que leer /etc/buffy y escuchar en 2222.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+ReadWritePaths=/var/lib/buffy-relay
+CapabilityBoundingSet=
+AmbientCapabilities=
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
