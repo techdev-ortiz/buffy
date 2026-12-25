@@ -1,0 +1,15 @@
+# Configuración del relay de Buffy en el VPS.
+# Copia este archivo a /etc/buffy/relay.toml (deploy/install-relay.sh lo crea solo).
+# Las rutas relativas se resuelven respecto al directorio de este archivo.
+
+# Dirección donde escucha el servidor SSH del relay.
+listen = "0.0.0.0:2222"
+
+# Clave privada Ed25519 del host del relay. Se genera con `buffy relay init`.
+host_key = "/etc/buffy/relay_host_key"
+
+# Claves públicas de Buffy autorizadas como controladoras (formato authorized_keys).
+buffy_keys = "/etc/buffy/keys/buffy.pub"
+
+# Un archivo `<nombre>.pub` por dispositivo autorizado (puede contener varias claves).
+devices_dir = "/etc/buffy/devices"
